@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-08-20-h3-comfyui-remote-run-controlmaster.md
+2026-08-20-h3-comfyui-remote-run-controlmaster.md: 124cea66a626b0c84ce4d7362f34c12deac4c0ce
+2026-08-20-h3-comfyui-remote-run-controlmaster.zh.md: f2a03e84a13f08fb4c53dd7d9d366661ccd9a67b
