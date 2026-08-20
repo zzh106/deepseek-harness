@@ -1,0 +1,4 @@
+interface:
+  display_name: "H3 ComfyUI Remote Run"
+  short_description: "Run H3 jobs through one resilient SSH session"
+  default_prompt: "Use $h3-comfyui-remote-run to submit and monitor this H3 ComfyUI generation."
