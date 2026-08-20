@@ -5,24 +5,32 @@ import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { assertMonitorReadyRecord, assertUniquePromptMatch, decideRetry, findRunMatches } from './core.mjs'
-import { buildPayload, findVideoOutput } from './workflow.mjs'
+import { buildPayload, buildRef2vaPayload, findVideoOutput, readPromptFile } from './workflow.mjs'
 
 const execFileAsync = promisify(execFile)
 const baseUrl = process.env.COMFY_URL ?? 'http://10.5.2.22:8188'
 const user = process.env.COMFY_USER ?? 'zzh106_26fdc980-6382-40af-a864-6cce9a2663fc'
-const baselinePath = process.env.BASELINE_PAYLOAD
+const baselinePayloadPath = process.env.BASELINE_PAYLOAD
 const evidenceDir = process.env.EVIDENCE_DIR
 const runId = process.env.RUN_ID
 const monitorReadyFile = process.env.MONITOR_READY_FILE
-if (!baselinePath || !evidenceDir || !runId || !monitorReadyFile) throw new Error('BASELINE_PAYLOAD, EVIDENCE_DIR, RUN_ID, and MONITOR_READY_FILE are required')
+const promptFile = process.env.PROMPT_FILE
+const profile = process.env.H3_PROFILE ?? 't2va'
+const referenceImage = process.env.REF_IMAGE_INPUT
+if (!baselinePayloadPath || !evidenceDir || !runId || !monitorReadyFile || !promptFile) throw new Error('BASELINE_PAYLOAD, EVIDENCE_DIR, RUN_ID, MONITOR_READY_FILE, and PROMPT_FILE are required')
+if (!['t2va', 'ref2va-15s'].includes(profile)) throw new Error(`unsupported H3_PROFILE: ${profile}`)
+if (profile === 'ref2va-15s' && !referenceImage) throw new Error('REF_IMAGE_INPUT is required for H3_PROFILE=ref2va-15s')
 await mkdir(evidenceDir, { recursive: true })
 
 const monitorReady = JSON.parse(await readFile(monitorReadyFile, 'utf8'))
 assertMonitorReadyRecord(monitorReady, runId, Date.now())
 
-const prompt = '产品广告英雄镜头，现代明亮厨房台面上，一块全新的白色长方体香皂静置于深灰色石质皂托中央。香皂是坚硬的固体，边缘平直、四角清晰的矩形轮廓，表面细腻哑光、微微反光，顶面压印着浅浅的横向凹槽。香皂全程保持固定形状、固定大小、固定位置，不融化、不变形、不移动。少量细腻的白色泡沫只附着在香皂底部与皂托接触的边缘，泡沫不覆盖香皂顶面和侧面棱角。几颗晶莹的水珠缓缓从香皂侧面滑落。百叶窗透进的柔和自然光在台面上缓慢移动，勾勒出香皂锐利的棱线和高光。镜头从正面略俯视角度极缓慢地向前推近，始终对焦在香皂上，景深浅，背景虚化。原生环境音：轻柔的流水声与舒缓的广告氛围音乐。画面中没有任何文字、字幕、水印和品牌标识。'
+const prompt = await readPromptFile(promptFile)
 const clientId = `codex-${runId}-${randomUUID()}`
-const payload = buildPayload(JSON.parse(await readFile(baselinePath, 'utf8')), { runId, clientId, prompt })
+const baselinePayload = JSON.parse(await readFile(baselinePayloadPath, 'utf8'))
+const payload = profile === 'ref2va-15s'
+  ? buildRef2vaPayload(baselinePayload, { runId, clientId, prompt, referenceImage })
+  : buildPayload(baselinePayload, { runId, clientId, prompt })
 const payloadPath = join(evidenceDir, 'prompt-payload.json')
 const journalPath = join(evidenceDir, 'journal.jsonl')
 const eventsPath = join(evidenceDir, 'events.jsonl')
@@ -109,7 +117,7 @@ const bytes = Buffer.from(await response.arrayBuffer())
 const mediaPath = join(evidenceDir, output.filename.replaceAll('/', '_').replaceAll('\\', '_'))
 await writeFile(`${mediaPath}.partial`, bytes)
 await import('node:fs/promises').then(({ rename }) => rename(`${mediaPath}.partial`, mediaPath))
-const result = { runId, promptId, clientId, mediaPath, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), elapsedSeconds: (Date.now() - started) / 1000, output }
+const result = { runId, promptId, clientId, profile, referenceImage: referenceImage ?? null, mediaPath, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), elapsedSeconds: (Date.now() - started) / 1000, output }
 await writeFile(join(evidenceDir, 'result.json'), JSON.stringify(result, null, 2))
 await log('success', { prompt_id: promptId, result })
 ws.close()

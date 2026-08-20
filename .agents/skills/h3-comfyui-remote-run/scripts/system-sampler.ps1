@@ -74,8 +74,8 @@ while ($true) {
 
     if (($now - $lastSystem).TotalSeconds -ge 3) {
       if (($now - $lastPidScan).TotalSeconds -ge 30) {
-        $process = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'main\.py' -and $_.CommandLine -match '8188' } | Select-Object -First 1
-        $comfyPid = if ($process) { [int]$process.ProcessId } else { $null }
+        $listener = Get-NetTCPConnection -LocalPort 8188 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+        $comfyPid = if ($listener) { [int]$listener.OwningProcess } else { $null }
         $lastPidScan = $now
       }
       $os = Get-CimInstance Win32_OperatingSystem

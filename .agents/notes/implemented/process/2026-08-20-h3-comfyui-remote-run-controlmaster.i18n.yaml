@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-08-20-h3-comfyui-remote-run-controlmaster.md
-2026-08-20-h3-comfyui-remote-run-controlmaster.md: bbe3604e0e0507241696a8c80773c9f7744b3258
-2026-08-20-h3-comfyui-remote-run-controlmaster.zh.md: 6fb6e245bff6941b6176df113d23f4329eaf091e
+2026-08-20-h3-comfyui-remote-run-controlmaster.md: 124cea66a626b0c84ce4d7362f34c12deac4c0ce
+2026-08-20-h3-comfyui-remote-run-controlmaster.zh.md: f2a03e84a13f08fb4c53dd7d9d366661ccd9a67b
