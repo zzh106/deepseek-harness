@@ -12,7 +12,7 @@ Run H3 generations through ComfyUI HTTP while using SSH only to start already-up
 ## Required workflow
 
 1. Generate a unique `run_id`; use it in the evidence directory and inject it into `extra_data.dsh_run_id`.
-2. Check `/queue` by HTTP. Do not submit while an unrelated prompt is running or pending.
+2. Check `/queue` by HTTP with the same `comfy-user` header used for generation. Do not submit while an unrelated prompt is running or pending.
 3. Build the API-format workflow locally and assert frozen A/B parameters before upload.
 4. Run `scripts/ssh-control.mjs ensure` once. It reuses a healthy ControlMaster or makes at most three initial handshakes with 5/15-second backoff; do not open direct SSH or SCP connections afterward.
 5. Upload and retrieve files through `ssh-control.mjs copy-to` and `copy-from`. Run remote commands through `ssh-control.mjs run`; all three fail closed if the master socket is unavailable.

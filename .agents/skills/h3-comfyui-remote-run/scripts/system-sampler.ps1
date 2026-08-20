@@ -1,6 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$RunId,
   [Parameter(Mandatory = $true)][string]$OutputDir,
+  [Parameter(Mandatory = $true)][string]$ComfyUser,
   [string]$ComfyUrl = 'http://127.0.0.1:8188',
   [int]$SelfTestSeconds = 0
 )
@@ -22,6 +23,7 @@ $seenTarget = $false
 $terminalSince = $null
 $stopReason = $null
 $readyWritten = $false
+$comfyHeaders = @{ 'comfy-user' = $ComfyUser }
 
 function Write-JsonLine([string]$Path, $Value) {
   Add-Content -Path $Path -Value ($Value | ConvertTo-Json -Compress -Depth 8) -Encoding UTF8
@@ -41,7 +43,7 @@ function Get-TargetPrompt($Queue) {
 while ($true) {
   $now = Get-Date
   try {
-    $queue = Invoke-RestMethod -Uri "$ComfyUrl/queue" -TimeoutSec 5
+    $queue = Invoke-RestMethod -Uri "$ComfyUrl/queue" -Headers $comfyHeaders -TimeoutSec 5
     $target = Get-TargetPrompt $queue
     if ($target) {
       $seenTarget = $true
@@ -104,7 +106,7 @@ while ($true) {
 
     if ($seenTarget -and ($now - $started).TotalSeconds -gt 900) { $stopReason = 'execution-timeout' }
     if ($stopReason -and $target -and $target.location -eq 'queue_running') {
-      Invoke-RestMethod -Method Post -Uri "$ComfyUrl/interrupt" -TimeoutSec 5 | Out-Null
+      Invoke-RestMethod -Method Post -Uri "$ComfyUrl/interrupt" -Headers $comfyHeaders -TimeoutSec 5 | Out-Null
       $terminalSince = $now
     }
     if ($terminalSince -and ($now - $terminalSince).TotalSeconds -ge 60) { break }

@@ -4,10 +4,10 @@ Target: `Administrator@10.5.2.22`; ComfyUI: `http://10.5.2.22:8188`; DAM: `http:
 
 ## Five-minute entry path
 
-1. `curl -sS --connect-timeout 5 --max-time 10 http://10.5.2.22:8188/queue`
+1. Set `COMFY_USER` to the validated ComfyUI user ID, then run `curl -sS --connect-timeout 5 --max-time 10 -H "comfy-user: $COMFY_USER" http://10.5.2.22:8188/queue`.
 2. Create `run_id=h3-<UTC timestamp>-<short random>` and local evidence directory.
 3. Set `SSH_CONTROL_PATH=/tmp/h3-ssh/<target-hash>.sock`, then run `ssh-control.mjs ensure`. Keep the returned socket for the whole run.
-4. Upload `system-sampler.ps1` through `ssh-control.mjs copy-to`, then run `start-monitor.mjs` with `RUN_ID`, `EVIDENCE_DIR`, and `SSH_CONTROL_PATH`. It waits for `MONITOR_READY` and writes `<evidence>/monitor-ready.json`.
+4. Upload `system-sampler.ps1` through `ssh-control.mjs copy-to`, then run `start-monitor.mjs` with `RUN_ID`, `EVIDENCE_DIR`, `SSH_CONTROL_PATH`, and the same `COMFY_USER` used for generation. It waits for `MONITOR_READY` and writes `<evidence>/monitor-ready.json`.
 5. Run `run-5s-ab.mjs` with `RUN_ID`, `EVIDENCE_DIR`, `BASELINE_PAYLOAD=<validated API workflow payload>`, `MONITOR_READY_FILE=<evidence>/monitor-ready.json`, and `COMFY_USER`. It rejects a missing baseline or a missing, stale, or wrong-run marker.
 6. Confirm the returned `prompt_id` occurs exactly once in `/queue` or `/history`.
 7. Retrieve telemetry through `ssh-control.mjs copy-from`, then run `ssh-control.mjs close`.

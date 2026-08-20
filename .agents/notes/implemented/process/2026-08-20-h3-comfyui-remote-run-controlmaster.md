@@ -12,7 +12,7 @@ Windows OpenSSH on the H3 ComfyUI workstation can stall or close new connections
 
 The `h3-comfyui-remote-run` skill establishes one SSH ControlMaster with at most three initial handshakes and 5/15-second backoff. Remote commands and file copies require that existing control socket and fail closed when it is absent. The workflow uses SSH only to launch uploaded scripts and retrieve evidence; ComfyUI submission and queue reconciliation use HTTP.
 
-Monitoring writes a same-run readiness marker only after the first GPU and system samples exist. The generation runner rejects a missing, stale, or wrong-run marker. Every submission carries a unique run ID; after an uncertain POST result, the runner waits two seconds and searches both queue and history for that ID before retrying. More than one match stops the run.
+Monitoring uses the same ComfyUI user ID as generation and writes a same-run readiness marker only after the first GPU and system samples exist. The generation runner rejects a missing, stale, or wrong-run marker. Every submission carries a unique run ID; after an uncertain POST result, the runner waits two seconds and searches both queue and history for that ID before retrying. More than one match stops the run.
 
 ## Verification
 

@@ -5,11 +5,13 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { buildRemoteArgs, checkMaster } from './ssh-control.mjs'
 
-export function buildMonitorCommand(runId, selfTestSeconds = 0) {
+export function buildMonitorCommand(runId, selfTestSeconds = 0, comfyUser) {
+  if (!comfyUser) throw new Error('Comfy user is required')
   const command = [
     'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass',
     '-File', 'D:/dam/system-sampler.ps1', '-RunId', runId,
     '-OutputDir', `D:/dam/telemetry/${runId}`,
+    '-ComfyUser', comfyUser,
   ]
   if (selfTestSeconds > 0) command.push('-SelfTestSeconds', String(selfTestSeconds))
   return command
@@ -20,15 +22,16 @@ async function main() {
   const evidenceDir = process.env.EVIDENCE_DIR
   const host = process.env.SSH_TARGET ?? 'Administrator@10.5.2.22'
   const controlPath = process.env.SSH_CONTROL_PATH
+  const comfyUser = process.env.COMFY_USER
   const selfTestSeconds = Number(process.env.MONITOR_SELF_TEST_SECONDS ?? 0)
-  if (!runId || !evidenceDir || !controlPath) throw new Error('RUN_ID, EVIDENCE_DIR, and SSH_CONTROL_PATH are required')
+  if (!runId || !evidenceDir || !controlPath || !comfyUser) throw new Error('RUN_ID, EVIDENCE_DIR, SSH_CONTROL_PATH, and COMFY_USER are required')
   if (!Number.isInteger(selfTestSeconds) || selfTestSeconds < 0) throw new Error('MONITOR_SELF_TEST_SECONDS must be a non-negative integer')
   await mkdir(evidenceDir, { recursive: true })
   await checkMaster({ target: host, controlPath })
   const markerPath = join(evidenceDir, 'monitor-ready.json')
   const stderrPath = join(evidenceDir, 'ssh-monitor.stderr.log')
   const remoteOutput = `D:/dam/telemetry/${runId}`
-  const child = spawn('ssh', buildRemoteArgs({ target: host, controlPath, command: buildMonitorCommand(runId, selfTestSeconds) }), { stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn('ssh', buildRemoteArgs({ target: host, controlPath, command: buildMonitorCommand(runId, selfTestSeconds, comfyUser) }), { stdio: ['ignore', 'pipe', 'pipe'] })
 
   let buffered = ''
   let ready = false

@@ -12,7 +12,7 @@ H3 ComfyUI 工作站上的 Windows OpenSSH 可能在预认证期间卡住或关�
 
 `h3-comfyui-remote-run` skill 只建立一个 SSH ControlMaster，初始握手最多尝试 3 次，并使用 5/15 秒退避。远端命令与文件复制必须使用现有 control socket；socket 不存在时失败关闭。工作流只使用 SSH 启动已上传脚本和取回证据；ComfyUI 提交与队列状态对账使用 HTTP。
 
-只有第一条 GPU 与系统样本都已写入后，监控器才生成同一 run 的 readiness marker。生成 runner 拒绝缺失、陈旧或 run 不匹配的 marker。每次提交都携带唯一 run ID；POST 结果不确定时，runner 等待 2 秒，再在 queue 和 history 中搜索该 ID，确认无匹配后才能重试。出现多个匹配项时停止运行。
+监控器使用与生成任务相同的 ComfyUI 用户 ID，并且只有第一条 GPU 与系统样本都已写入后才生成同一 run 的 readiness marker。生成 runner 拒绝缺失、陈旧或 run 不匹配的 marker。每次提交都携带唯一 run ID；POST 结果不确定时，runner 等待 2 秒，再在 queue 和 history 中搜索该 ID，确认无匹配后才能重试。出现多个匹配项时停止运行。
 
 ## 验证
 
